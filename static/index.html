@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stadium network</title>
+<style>
+  :root {
+    --bg: #10151b; --panel: #18202a; --line: #2a3643;
+    --text: #e6ecf2; --muted: #93a3b3;
+    --up: #45c486; --down: #f2665c; --busy: #f0b44c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+    display: grid; grid-template-columns: 1fr 320px;
+  }
+  main { padding: 28px; display: flex; flex-direction: column; min-width: 0; }
+  h1 { margin: 0; font-size: 22px; font-weight: 600; }
+  #summary { margin: 2px 0 0; color: var(--muted); }
+  #summary.down { color: var(--down); }
+  svg { flex: 1; width: 100%; min-height: 420px; }
+  aside { background: var(--panel); border-left: 1px solid var(--line); padding: 28px 22px; }
+  h2 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+  ol { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+  li { padding: 8px 0; border-top: 1px solid var(--line); display: flex; gap: 12px; }
+  li time { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .wire { stroke-width: 5; stroke-linecap: round; }
+  .up .wire { stroke: var(--up); }
+  .down .wire { stroke: var(--down); stroke-dasharray: 4 14; }
+  .busy .wire { stroke: var(--busy); stroke-dasharray: 12 10; }
+  .hit { stroke: transparent; stroke-width: 40; }
+  .link { cursor: pointer; outline: none; }
+  .link:hover .wire, .link:focus-visible .wire { stroke-width: 9; }
+  .link.busy { cursor: progress; }
+  .link text { font-size: 14px; fill: var(--text); paint-order: stroke; stroke: var(--bg); stroke-width: 8px; }
+  .packet { fill: #d9fbe9; }
+  .router circle { fill: var(--panel); stroke: var(--text); stroke-width: 2.5; }
+  .router text { fill: var(--text); font-size: 20px; font-weight: 600; }
+  text { text-anchor: middle; dominant-baseline: central; }
+  @media (max-width: 800px) {
+    body { grid-template-columns: 1fr; }
+    aside { border-left: 0; border-top: 1px solid var(--line); }
+  }
+  @media (prefers-reduced-motion: reduce) { .packet { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Stadium network</h1>
+  <p id="summary" role="status">Connecting to the routers</p>
+  <svg id="map" viewBox="0 0 800 600" aria-label="Network map"></svg>
+</main>
+<aside>
+  <h2>Events</h2>
+  <ol id="events"></ol>
+</aside>
+<script>
+const SVG = "http://www.w3.org/2000/svg";
+const map = document.getElementById("map");
+const summary = document.getElementById("summary");
+const events = document.getElementById("events");
+
+const links = {};      // everything we know about each link, by name
+const wanted = {};     // links we have clicked and are waiting on
+let online = null;
+
+function make(tag, attributes, parent) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  parent.append(node);
+  return node;
+}
+
+function log(message) {
+  const item = document.createElement("li");
+  const time = document.createElement("time");
+  time.textContent = new Date().toLocaleTimeString("en-GB");
+  item.append(time, message);
+  events.prepend(item);
+  while (events.children.length > 14) events.lastChild.remove();
+}
+
+// Spread the routers evenly around a circle, starting at the top.
+function positions(routers) {
+  const result = {};
+  routers.forEach((router, i) => {
+    const angle = -Math.PI / 2 + (i * 2 * Math.PI) / routers.length;
+    result[router] = { x: 400 + 250 * Math.cos(angle), y: 330 + 230 * Math.sin(angle) };
+  });
+  return result;
+}
+
+function build(status) {
+  const at = positions(status.routers);
+  for (const { a, b } of status.links) {
+    const name = `${a}-${b}`;
+    const ends = { x1: at[a].x, y1: at[a].y, x2: at[b].x, y2: at[b].y };
+    const group = make("g", { class: "link", tabindex: 0, role: "button" }, map);
+    make("line", { class: "wire", ...ends }, group);
+    const packet = make("circle", { class: "packet", r: 5 }, group);
+    make("animateMotion", {
+      dur: "1.8s", repeatCount: "indefinite",
+      path: `M${ends.x1},${ends.y1} L${ends.x2},${ends.y2}`,
+    }, packet);
+    const label = make("text", { x: (ends.x1 + ends.x2) / 2, y: (ends.y1 + ends.y2) / 2 }, group);
+    make("line", { class: "hit", ...ends }, group);
+    group.addEventListener("click", () => toggle(name));
+    group.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggle(name); }
+    });
+    links[name] = { a, b, up: null, group, label, packet };
+  }
+  for (const router of status.routers) {
+    const group = make("g", { class: "router" }, map);
+    make("circle", { cx: at[router].x, cy: at[router].y, r: 40 }, group);
+    make("text", { x: at[router].x, y: at[router].y }, group).textContent = router;
+  }
+}
+
+function paint() {
+  for (const [name, link] of Object.entries(links)) {
+    const busy = name in wanted;
+    const state = busy ? "busy" : link.up ? "up" : "down";
+    link.group.setAttribute("class", `link ${state}`);
+    link.label.textContent = busy ? (wanted[name] ? "repairing" : "cutting") : state;
+    link.packet.style.visibility = state === "up" ? "visible" : "hidden";
+    link.group.setAttribute("aria-label", `${link.a} to ${link.b}, ${link.label.textContent}`);
+  }
+  const all = Object.values(links);
+  const broken = all.filter((link) => !link.up).length;
+  summary.className = broken ? "down" : "";
+  summary.textContent = broken
+    ? `${broken} of ${all.length} links down`
+    : `All ${all.length} links up. Click a link to cut it.`;
+}
+
+async function toggle(name) {
+  if (name in wanted) return;
+  const link = links[name];
+  wanted[name] = !link.up;
+  log(`${wanted[name] ? "Repairing" : "Cutting"} ${link.a} to ${link.b}`);
+  paint();
+  try {
+    const response = await fetch(`/api/links/${link.a}/${link.b}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ up: wanted[name] }),
+    });
+    if (!response.ok) throw new Error(response.status);
+  } catch {
+    delete wanted[name];
+    log(`Couldn't change ${link.a} to ${link.b}. Check the terminal.`);
+    paint();
+  }
+}
+
+async function refresh() {
+  try {
+    const response = await fetch("/api/status");
+    if (!response.ok) throw new Error(response.status);
+    const status = await response.json();
+    if (!Object.keys(links).length) build(status);
+    for (const { a, b, up } of status.links) {
+      const name = `${a}-${b}`;
+      const link = links[name];
+      if (link.up !== null && link.up !== up) log(`${a} to ${b} is ${up ? "up" : "down"}`);
+      link.up = up;
+      if (wanted[name] === up) delete wanted[name];
+    }
+    if (online !== true) log("Connected to the routers");
+    online = true;
+    paint();
+  } catch {
+    if (online !== false) log("Lost contact with the routers");
+    online = false;
+    summary.className = "down";
+    summary.textContent = "Can't reach the routers. Is the lab running?";
+  }
+  setTimeout(refresh, 1000);
+}
+
+refresh();
+</script>
+</body>
+</html>
