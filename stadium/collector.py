@@ -18,7 +18,10 @@ def ask_router(router: str, command: str) -> dict:
 
 def get_neighbours(router: str) -> set[str]:
     """Return the IDs of the routers this one is fully connected to."""
-    answer = ask_router(router, "show ip ospf neighbor")
+    try:
+        answer = ask_router(router, "show ip ospf neighbor")
+    except subprocess.CalledProcessError:
+        return set()  # no answer, so treat it as having no neighbours
     connected = set()
 
     for neighbour_id, sessions in answer.get("neighbors", {}).items():
