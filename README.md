@@ -23,18 +23,13 @@ Example, after OSPF was turned off on one port:
 Needs Linux or WSL2, Docker, Containerlab and Python 3.10 or later.
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-clab deploy -t stadium.clab.yml
-python app.py
+./start.sh
 ```
 
-Open http://localhost:5000. In a second terminal, start the healer:
+Open http://localhost:5000. Press Ctrl+C to stop the map and healer, then shut down the routers:
 
 ```bash
-source .venv/bin/activate
-python healer.py
+./stop.sh
 ```
 
 ## How it works
@@ -45,6 +40,7 @@ python healer.py
 - `drift.py`: compares a router's live config with its good copy
 - `healer.py`: watches the links and makes repairs
 - `app.py` and `static/`: the live map
+- `start.sh` and `stop.sh`: start and stop everything
 
 ## Limits
 
