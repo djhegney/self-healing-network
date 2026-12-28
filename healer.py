@@ -2,6 +2,7 @@ import time
 from datetime import datetime
 
 from collector import get_link_status, set_link
+from drift import find_missing, restore
 
 WAIT = 15  # seconds a link must be down before we step in
 
@@ -19,8 +20,6 @@ def links_to_repair(links: list[dict], down_since: dict, now: float) -> list[tup
 
         down_since.setdefault(name, now)  # start a timer if there isn't one
 
-        # TODO: if it has been down for WAIT seconds or more,
-        #       add name to due and restart its timer
         if now - down_since[name] >= WAIT:
             due.append(name)
             down_since[name] = now
@@ -36,6 +35,10 @@ def main() -> None:
         for a, b in links_to_repair(get_link_status(), down_since, time.monotonic()):
             print(f"{datetime.now():%H:%M:%S} repairing {a} <-> {b}")
             set_link(a, b, True)
+            for router in (a, b):
+                for block, setting in find_missing(router):
+                    print(f"  {router}: restoring '{setting}' under {block}")
+                    restore(router, block, setting)
         time.sleep(1)
 
 
