@@ -56,6 +56,26 @@ def set_link(a: str, b: str, up: bool) -> None:
         )
 
 
+def is_frozen(router: str) -> bool:
+    """Check whether a router has been frozen."""
+    result = subprocess.run(
+        ["docker", "inspect", "-f", "{{.State.Paused}}", f"clab-stadium-{router}"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return result.stdout.strip() == "true"
+
+
+def unfreeze(router: str) -> None:
+    """Bring a frozen router back."""
+    subprocess.run(
+        ["docker", "unpause", f"clab-stadium-{router}"],
+        capture_output=True,
+        check=True,
+    )
+
+
 if __name__ == "__main__":
     for link in get_link_status():
         print(f"{link['a']} <-> {link['b']}: {'UP' if link['up'] else 'DOWN'}")

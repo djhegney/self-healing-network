@@ -1,7 +1,7 @@
 import time
 from datetime import datetime
 
-from stadium.collector import get_link_status, set_link
+from stadium.collector import get_link_status, is_frozen, set_link, unfreeze
 from stadium.drift import find_missing, restore, find_extra, remove
 
 WAIT = 15  # seconds a link must be down before we step in
@@ -32,7 +32,17 @@ def main() -> None:
     print("Watching the network")
 
     while True:
-        for a, b in links_to_repair(get_link_status(), down_since, time.monotonic()):
+        due = links_to_repair(get_link_status(), down_since, time.monotonic())
+        frozen = {router for link in due for router in link if is_frozen(router)}
+
+        for router in frozen:
+            print(f"{datetime.now():%H:%M:%S} {router} has frozen, bringing it back")
+            unfreeze(router)
+
+        for a, b in due:
+            if a in frozen or b in frozen:
+                continue
+
             print(f"{datetime.now():%H:%M:%S} repairing {a} <-> {b}")
             set_link(a, b, True)
             for router in (a, b):
@@ -42,6 +52,7 @@ def main() -> None:
                 for block, setting in find_missing(router):
                     print(f"  {router}: restoring '{setting}' under {block}")
                     restore(router, block, setting)
+
         time.sleep(1)
 
 
