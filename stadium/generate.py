@@ -1,6 +1,6 @@
 import yaml
 
-from network import LINKS, PORTS, PROJECT, ROUTER_IDS, ROUTERS
+from stadium.network import LINKS, PORTS, PROJECT, ROUTER_IDS, ROUTERS
 
 IMAGE = "quay.io/frrouting/frr:containerlab-10.7.1"
 

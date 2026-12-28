@@ -1,5 +1,5 @@
 import subprocess
-from network import PROJECT, ROUTERS
+from stadium.network import PROJECT, ROUTERS
 
 
 def vtysh(router: str, *commands: str) -> str:

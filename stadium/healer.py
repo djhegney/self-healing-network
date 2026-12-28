@@ -1,8 +1,8 @@
 import time
 from datetime import datetime
 
-from collector import get_link_status, set_link
-from drift import find_missing, restore, find_extra, remove
+from stadium.collector import get_link_status, set_link
+from stadium.drift import find_missing, restore, find_extra, remove
 
 WAIT = 15  # seconds a link must be down before we step in
 

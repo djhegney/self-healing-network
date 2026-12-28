@@ -2,7 +2,7 @@
 
 A virtual network that finds its own faults and repairs them. It runs three real routers in containers, shows them on a live map, and fixes broken links and bad settings without help.
 
-![Network map with one link down](map.png)
+![Network map with one link down](docs/map.png)
 
 ## What it does
 

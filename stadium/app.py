@@ -1,7 +1,7 @@
 from flask import Flask, abort, jsonify, request
 
-from collector import get_link_status, set_link
-from network import LAYOUT, PORTS
+from stadium.collector import get_link_status, set_link
+from stadium.network import LAYOUT, PORTS
 
 app = Flask(__name__)
 

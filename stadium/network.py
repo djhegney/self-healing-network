@@ -2,7 +2,7 @@ from pathlib import Path
 
 import yaml
 
-PROJECT = Path(__file__).parent
+PROJECT = Path(__file__).parent.parent
 
 _design = yaml.safe_load((PROJECT / "network.yml").read_text())
 

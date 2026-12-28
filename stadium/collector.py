@@ -2,7 +2,7 @@ import json
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
-from network import LINKS, PORTS, ROUTER_IDS, ROUTERS
+from stadium.network import LINKS, PORTS, ROUTER_IDS, ROUTERS
 
 
 def ask_router(router: str, command: str) -> dict:

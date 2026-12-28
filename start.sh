@@ -15,8 +15,8 @@ if [ -z "$(docker ps -q -f name=clab-stadium)" ]; then
     sleep 30
 fi
 
-.venv/bin/python app.py > map.log 2>&1 &
+.venv/bin/python -m stadium.app > map.log 2>&1 &
 trap 'kill $!' EXIT
 
 echo "Map: http://localhost:5000  (Ctrl+C to stop)"
-.venv/bin/python healer.py
+.venv/bin/python -m stadium.healer
