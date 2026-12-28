@@ -33,9 +33,21 @@ def find_missing(router: str) -> set[tuple]:
     return wanted - running
 
 
+def find_extra(router: str) -> set[tuple]:
+    """Return settings that are in the good config but not on the router."""
+    wanted = parse_settings((PROJECT / router / "frr.conf").read_text())
+    running = parse_settings(vtysh(router, "show running-config"))
+    return running - wanted
+
+
 def restore(router: str, block: str, setting: str) -> None:
     """Put one missing setting back."""
     vtysh(router, "configure terminal", block, setting)
+
+
+def remove(router: str, block: str, setting: str) -> None:
+    """Take out one setting that shouldn't be there."""
+    vtysh(router, "configure terminal", block, f"no {setting}")
 
 
 if __name__ == "__main__":

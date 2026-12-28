@@ -2,7 +2,7 @@ import time
 from datetime import datetime
 
 from collector import get_link_status, set_link
-from drift import find_missing, restore
+from drift import find_missing, restore, find_extra, remove
 
 WAIT = 15  # seconds a link must be down before we step in
 
@@ -36,6 +36,9 @@ def main() -> None:
             print(f"{datetime.now():%H:%M:%S} repairing {a} <-> {b}")
             set_link(a, b, True)
             for router in (a, b):
+                for block, setting in find_extra(router):
+                    print(f"  {router}: removing '{setting}' under {block}")
+                    remove(router, block, setting)
                 for block, setting in find_missing(router):
                     print(f"  {router}: restoring '{setting}' under {block}")
                     restore(router, block, setting)
