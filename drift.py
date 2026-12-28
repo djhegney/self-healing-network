@@ -34,7 +34,7 @@ def find_missing(router: str) -> set[tuple]:
 
 
 def find_extra(router: str) -> set[tuple]:
-    """Return settings that are in the good config but not on the router."""
+    """Return settings that are on the router but not in the good config."""
     wanted = parse_settings((PROJECT / router / "frr.conf").read_text())
     running = parse_settings(vtysh(router, "show running-config"))
     return running - wanted
