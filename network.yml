@@ -1,0 +1,31 @@
+routers:
+  - core1
+  - core2
+  - north
+  - south
+  - east
+  - west
+  - north-wifi
+  - south-wifi
+  - east-cctv
+  - west-cctv
+
+links:
+  - [core1, core2]
+  - [core1, north]
+  - [core2, north]
+  - [core1, south]
+  - [core2, south]
+  - [core1, east]
+  - [core2, east]
+  - [core1, west]
+  - [core2, west]
+  - [north, north-wifi]
+  - [south, south-wifi]
+  - [east, east-cctv]
+  - [west, west-cctv]
+
+layout:
+  - [core1, core2]
+  - [north, south, east, west]
+  - [north-wifi, south-wifi, east-cctv, west-cctv]

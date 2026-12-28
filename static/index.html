@@ -36,8 +36,8 @@
   .link.busy { cursor: progress; }
   .link text { font-size: 14px; fill: var(--text); paint-order: stroke; stroke: var(--bg); stroke-width: 8px; }
   .packet { fill: #d9fbe9; }
-  .router circle { fill: var(--panel); stroke: var(--text); stroke-width: 2.5; }
-  .router text { fill: var(--text); font-size: 20px; font-weight: 600; }
+  .router rect { fill: var(--panel); stroke: var(--text); stroke-width: 2.5; }
+  .router text { fill: var(--text); font-size: 17px; font-weight: 600; }
   text { text-anchor: middle; dominant-baseline: central; }
   @media (max-width: 800px) {
     body { grid-template-columns: 1fr; }
@@ -50,7 +50,7 @@
 <main>
   <h1>Stadium network</h1>
   <p id="summary" role="status">Connecting to the routers</p>
-  <svg id="map" viewBox="0 0 800 600" aria-label="Network map"></svg>
+  <svg id="map" viewBox="0 0 1000 620" aria-label="Network map"></svg>
 </main>
 <aside>
   <h2>Events</h2>
@@ -82,18 +82,20 @@ function log(message) {
   while (events.children.length > 14) events.lastChild.remove();
 }
 
-// Spread the routers evenly around a circle, starting at the top.
-function positions(routers) {
+// Each row in the layout is a line of routers, spread evenly across the map.
+function positions(layout) {
   const result = {};
-  routers.forEach((router, i) => {
-    const angle = -Math.PI / 2 + (i * 2 * Math.PI) / routers.length;
-    result[router] = { x: 400 + 250 * Math.cos(angle), y: 330 + 230 * Math.sin(angle) };
-  });
+  layout.forEach((row, y) => row.forEach((router, x) => {
+    result[router] = {
+      x: ((x + 0.5) * 1000) / row.length,
+      y: ((y + 0.5) * 620) / layout.length,
+    };
+  }));
   return result;
 }
 
 function build(status) {
-  const at = positions(status.routers);
+  const at = positions(status.layout);
   for (const { a, b } of status.links) {
     const name = `${a}-${b}`;
     const ends = { x1: at[a].x, y1: at[a].y, x2: at[b].x, y2: at[b].y };
@@ -112,9 +114,9 @@ function build(status) {
     });
     links[name] = { a, b, up: null, group, label, packet };
   }
-  for (const router of status.routers) {
+  for (const router of status.layout.flat()) {
     const group = make("g", { class: "router" }, map);
-    make("circle", { cx: at[router].x, cy: at[router].y, r: 40 }, group);
+    make("rect", { x: at[router].x - 62, y: at[router].y - 26, width: 124, height: 52, rx: 10 }, group);
     make("text", { x: at[router].x, y: at[router].y }, group).textContent = router;
   }
 }
@@ -124,9 +126,9 @@ function paint() {
     const busy = name in wanted;
     const state = busy ? "busy" : link.up ? "up" : "down";
     link.group.setAttribute("class", `link ${state}`);
-    link.label.textContent = busy ? (wanted[name] ? "repairing" : "cutting") : state;
+    link.label.textContent = busy ? (wanted[name] ? "repairing" : "cutting") : link.up ? "" : "down";
     link.packet.style.visibility = state === "up" ? "visible" : "hidden";
-    link.group.setAttribute("aria-label", `${link.a} to ${link.b}, ${link.label.textContent}`);
+    link.group.setAttribute("aria-label", `${link.a} to ${link.b}, ${link.label.textContent || "up"}`);
   }
   const all = Object.values(links);
   const broken = all.filter((link) => !link.up).length;

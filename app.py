@@ -1,6 +1,7 @@
 from flask import Flask, abort, jsonify, request
 
-from collector import PORTS, ROUTERS, get_link_status, set_link
+from collector import get_link_status, set_link
+from network import LAYOUT, PORTS
 
 app = Flask(__name__)
 
@@ -12,7 +13,7 @@ def home():
 
 @app.get("/api/status")
 def status():
-    return jsonify(routers=ROUTERS, links=get_link_status())
+    return jsonify(layout=LAYOUT, links=get_link_status())
 
 
 @app.post("/api/links/<a>/<b>")

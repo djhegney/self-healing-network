@@ -1,7 +1,5 @@
 import subprocess
-from pathlib import Path
-
-PROJECT = Path(__file__).parent
+from network import PROJECT, ROUTERS
 
 
 def vtysh(router: str, *commands: str) -> str:
@@ -28,14 +26,14 @@ def parse_settings(text: str) -> set[tuple]:
 
 def find_missing(router: str) -> set[tuple]:
     """Return settings that are in the good config but not on the router."""
-    wanted = parse_settings((PROJECT / router / "frr.conf").read_text())
+    wanted = parse_settings((PROJECT / "configs" / router / "frr.conf").read_text())
     running = parse_settings(vtysh(router, "show running-config"))
     return wanted - running
 
 
 def find_extra(router: str) -> set[tuple]:
     """Return settings that are on the router but not in the good config."""
-    wanted = parse_settings((PROJECT / router / "frr.conf").read_text())
+    wanted = parse_settings((PROJECT / "configs" / router / "frr.conf").read_text())
     running = parse_settings(vtysh(router, "show running-config"))
     return running - wanted
 
@@ -51,5 +49,5 @@ def remove(router: str, block: str, setting: str) -> None:
 
 
 if __name__ == "__main__":
-    for router in ["r1", "r2", "r3"]:
+    for router in ROUTERS:
         print(router, find_missing(router))

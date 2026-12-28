@@ -1,10 +1,8 @@
 import json
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 
-ROUTERS = ["r1", "r2", "r3"]
-ROUTER_IDS = {"r1": "10.255.0.1", "r2": "10.255.0.2", "r3": "10.255.0.3"}
-LINKS = [("r1", "r2"), ("r1", "r3"), ("r2", "r3")]
-PORTS = {("r1", "r2"): "eth1", ("r1", "r3"): "eth2", ("r2", "r3"): "eth2"}
+from network import LINKS, PORTS, ROUTER_IDS, ROUTERS
 
 
 def ask_router(router: str, command: str) -> dict:
@@ -38,28 +36,23 @@ def link_is_up(a: str, b: str, neighbours: dict[str, set[str]]) -> bool:
 
 def get_link_status() -> list[dict]:
     """Return every link and whether it is up."""
-    neighbours = {router: get_neighbours(router) for router in ROUTERS}
-    links = []
+    with ThreadPoolExecutor() as pool:
+        neighbours = dict(zip(ROUTERS, pool.map(get_neighbours, ROUTERS)))
 
-    for a, b in LINKS:
-        links.append({"a": a, "b": b, "up": link_is_up(a, b, neighbours)})
-
-    return links
+    return [{"a": a, "b": b, "up": link_is_up(a, b, neighbours)} for a, b in LINKS]
 
 
 def set_link(a: str, b: str, up: bool) -> None:
-    """Cut or repair a link."""
-    port = PORTS[(a, b)]
+    """Cut or repair a link by switching the port at both ends."""
     state = "up" if up else "down"
-    subprocess.run(
-        ["docker", "exec", f"clab-stadium-{a}", "ip", "link", "set", port, state],
-        check=True,
-    )
+
+    for router, port in zip((a, b), PORTS[(a, b)]):
+        subprocess.run(
+            ["docker", "exec", f"clab-stadium-{router}", "ip", "link", "set", port, state],
+            check=True,
+        )
 
 
 if __name__ == "__main__":
-    neighbours = {router: get_neighbours(router) for router in ROUTERS}
-
-    for a, b in LINKS:
-        status = "UP" if link_is_up(a, b, neighbours) else "DOWN"
-        print(f"{a} <-> {b}: {status}")
+    for link in get_link_status():
+        print(f"{link['a']} <-> {link['b']}: {'UP' if link['up'] else 'DOWN'}")
